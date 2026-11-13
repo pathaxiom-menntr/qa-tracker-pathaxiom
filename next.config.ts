@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
+// Only proxy to an external backend if explicitly configured in environment
+const BACKEND_URL = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
   async rewrites() {
+    if (!BACKEND_URL) {
+      return [];
+    }
+
     return [
       {
         source: "/api/defects/bulk",
