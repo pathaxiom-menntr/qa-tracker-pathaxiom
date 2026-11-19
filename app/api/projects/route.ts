@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   try {
     const caller = await getCaller(req);
     if (!caller) {
-      return NextResponse.json({ ok: true, projects: [] });
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
     }
 
     let sql = `

@@ -14,7 +14,7 @@ export async function GET(req: Request) {
 
     const caller = await getCaller(req);
     if (!caller) {
-      return NextResponse.json({ ok: true, defects: [] });
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);

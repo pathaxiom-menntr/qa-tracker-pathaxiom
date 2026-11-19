@@ -355,7 +355,7 @@ VALUES
 (
   'Alex Vance',
   'superadmin@menntr.com',
-  '$2a$10$w8T9Vv47n0XvjR5v1eWqaeu1P3E.m7P.B8I/V2lXqR6c4X7x9YmCe',
+  '$2b$10$sflYUbblF5YKnReb.Hin2uJ6HGR.PR1cd.uAjDgW.C5zUVkr76TnO',
   'Super Admin',
   'active',
   'PathAxiom',
@@ -365,7 +365,7 @@ VALUES
 (
   'Sarah Connor',
   'qa.lead@pathaxiom.com',
-  '$2a$10$w8T9Vv47n0XvjR5v1eWqaeu1P3E.m7P.B8I/V2lXqR6c4X7x9YmCe',
+  '$2b$10$sflYUbblF5YKnReb.Hin2uJ6HGR.PR1cd.uAjDgW.C5zUVkr76TnO',
   'QA Lead',
   'active',
   'PathAxiom',
@@ -375,14 +375,14 @@ VALUES
 (
   'John Doe',
   'qa.engineer@pathaxiom.com',
-  '$2a$10$w8T9Vv47n0XvjR5v1eWqaeu1P3E.m7P.B8I/V2lXqR6c4X7x9YmCe',
+  '$2b$10$sflYUbblF5YKnReb.Hin2uJ6HGR.PR1cd.uAjDgW.C5zUVkr76TnO',
   'QA Engineer',
   'active',
   'PathAxiom',
   '["PRJ-001"]'::jsonb,
   '["defects:read", "defects:write"]'::jsonb
 )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
 
 -- 2. Seed Projects
 INSERT INTO projects (code, name, client_name, client_names, is_shared, description, modules, features, assigned_user_ids)

@@ -9,9 +9,8 @@ export async function GET(req: Request) {
     await execDb("ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions jsonb DEFAULT '[]'::jsonb;").catch(() => {});
     const caller = await getCaller(req);
 
-    // If caller is unauthenticated, return an empty array to prevent data leakage
     if (!caller) {
-      return NextResponse.json({ ok: true, users: [] });
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
     }
 
     let sql = `

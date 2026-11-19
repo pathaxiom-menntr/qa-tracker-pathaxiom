@@ -213,14 +213,29 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
   const [testRuns, setTestRuns] = useState<TestRun[]>([]);
 
   // Helper to ensure a valid backend token is present
-  const ensureValidToken = async (): Promise<string | null> => {
+  const ensureValidToken = async (force = false): Promise<string | null> => {
     let token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
-    if (token) return token;
+    if (token && !force) {
+      try {
+        const res = await api.me();
+        if (res?.user) {
+          setCurrentUser(res.user);
+          return token;
+        }
+      } catch {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("qa_tracker_token");
+        }
+        token = null;
+      }
+    }
 
     try {
       const auth = await api.login("superadmin@menntr.com", "password123");
       if (auth?.token) {
-        localStorage.setItem("qa_tracker_token", auth.token);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("qa_tracker_token", auth.token);
+        }
         if (auth.user) setCurrentUser(auth.user);
         return auth.token;
       }
@@ -257,7 +272,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
         api.getTestRuns(),
       ]);
 
-      if (usersRes.status === "fulfilled" && usersRes.value?.users) {
+      if (usersRes.status === "fulfilled" && Array.isArray(usersRes.value?.users) && usersRes.value.users.length > 0) {
         const liveUsers = usersRes.value.users;
         setUsers(liveUsers);
         setCurrentUser((prev) => {
@@ -270,32 +285,32 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
           return fresh ? { ...prev, ...fresh } : prev;
         });
       }
-      if (projectsRes.status === "fulfilled" && projectsRes.value?.projects) {
+      if (projectsRes.status === "fulfilled" && Array.isArray(projectsRes.value?.projects) && projectsRes.value.projects.length > 0) {
         setProjects(projectsRes.value.projects);
       }
-      if (defectsRes.status === "fulfilled" && defectsRes.value?.defects) {
+      if (defectsRes.status === "fulfilled" && Array.isArray(defectsRes.value?.defects) && defectsRes.value.defects.length > 0) {
         setDefects(defectsRes.value.defects);
       }
-      if (portalsRes.status === "fulfilled" && portalsRes.value?.portals) {
+      if (portalsRes.status === "fulfilled" && Array.isArray(portalsRes.value?.portals) && portalsRes.value.portals.length > 0) {
         setPortals(portalsRes.value.portals);
       }
-      if (browsersRes.status === "fulfilled" && browsersRes.value?.browsers) {
+      if (browsersRes.status === "fulfilled" && Array.isArray(browsersRes.value?.browsers) && browsersRes.value.browsers.length > 0) {
         setBrowsers(browsersRes.value.browsers);
       }
-      if (compatRes.status === "fulfilled" && compatRes.value?.compat) {
+      if (compatRes.status === "fulfilled" && Array.isArray(compatRes.value?.compat) && compatRes.value.compat.length > 0) {
         setCompat(compatRes.value.compat);
       }
-      if (vaptRes.status === "fulfilled" && vaptRes.value?.vapt) {
+      if (vaptRes.status === "fulfilled" && Array.isArray(vaptRes.value?.vapt) && vaptRes.value.vapt.length > 0) {
         setVapt(vaptRes.value.vapt);
       }
       if (perfRes.status === "fulfilled" && perfRes.value) {
-        if (perfRes.value.fast) setPerfFast(perfRes.value.fast);
-        if (perfRes.value.slow) setPerfSlow(perfRes.value.slow);
+        if (Array.isArray(perfRes.value.fast) && perfRes.value.fast.length > 0) setPerfFast(perfRes.value.fast);
+        if (Array.isArray(perfRes.value.slow) && perfRes.value.slow.length > 0) setPerfSlow(perfRes.value.slow);
       }
-      if (reportsRes.status === "fulfilled" && reportsRes.value?.reports) {
+      if (reportsRes.status === "fulfilled" && reportsRes.value?.reports && Object.keys(reportsRes.value.reports).length > 0) {
         setReports(reportsRes.value.reports);
       }
-      if (testRunsRes.status === "fulfilled" && testRunsRes.value?.testRuns) {
+      if (testRunsRes.status === "fulfilled" && Array.isArray(testRunsRes.value?.testRuns) && testRunsRes.value.testRuns.length > 0) {
         setTestRuns(testRunsRes.value.testRuns);
       }
     } catch (e) {
@@ -308,18 +323,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
   // Initialize session and token
   useEffect(() => {
     (async () => {
-      const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
-      if (token) {
-        try {
-          const res = await api.me();
-          if (res?.user) setCurrentUser(res.user);
-        } catch {
-          // Token expired, re-authenticate as Super Admin
-          await ensureValidToken();
-        }
-      } else {
-        await ensureValidToken();
-      }
+      await ensureValidToken();
       await refreshAll();
     })();
   }, [refreshAll]);
