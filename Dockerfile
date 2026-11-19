@@ -10,10 +10,10 @@ RUN npm install
 COPY . .
 
 # Expose Next.js default port
-EXPOSE 3000
+EXPOSE 3001
 
 ENV HOSTNAME="0.0.0.0"
-ENV PORT=3000
+ENV PORT=3001
 
 # Start Next.js in development mode with hot-reloading
 CMD ["npm", "run", "dev"]

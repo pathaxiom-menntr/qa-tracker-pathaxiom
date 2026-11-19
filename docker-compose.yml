@@ -28,9 +28,9 @@ services:
     container_name: qa-tracker-next-frontend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3001:3001"
     environment:
-      - PORT=3000
+      - PORT=3001
       - HOSTNAME=0.0.0.0
       - DATABASE_URL=postgres://qa_user:qa_password@db:5432/qa_tracker
       - NODE_ENV=development
