@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 import { ReportsByKey } from "@/lib/types";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
     await execDb(`
       ALTER TABLE reports ADD COLUMN IF NOT EXISTS is_deleted boolean DEFAULT FALSE;
       ALTER TABLE reports ADD COLUMN IF NOT EXISTS deleted_at timestamp;

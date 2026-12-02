@@ -233,7 +233,7 @@ export const api = {
 
   // ==================== PORTALS (TEST CASES) ====================
   async getPortals(): Promise<{ portals: Portal[] }> {
-    return handle(await fetch(`${BASE}/portals`));
+    return handle(await fetch(`${BASE}/portals`, { headers: authHeaders() }));
   },
 
   async createPortal(name: string): Promise<any> {
@@ -327,7 +327,7 @@ export const api = {
 
   // ==================== BROWSERS & COMPATIBILITY ====================
   async getBrowsers(): Promise<{ ok: boolean; browsers: BrowserCompat[] }> {
-    return handle(await fetch(`${BASE}/browsers`));
+    return handle(await fetch(`${BASE}/browsers`, { headers: authHeaders() }));
   },
 
   async createBrowser(browser: Omit<BrowserCompat, "id">): Promise<{ ok: boolean; browser: BrowserCompat }> {
@@ -341,12 +341,12 @@ export const api = {
   },
 
   async getCompat(): Promise<{ compat: PlatformCompat[] }> {
-    return handle(await fetch(`${BASE}/compat`));
+    return handle(await fetch(`${BASE}/compat`, { headers: authHeaders() }));
   },
 
   // ==================== SECURITY (VAPT) ====================
   async getVapt(): Promise<{ vapt: VaptFinding[] }> {
-    return handle(await fetch(`${BASE}/vapt`));
+    return handle(await fetch(`${BASE}/vapt`, { headers: authHeaders() }));
   },
 
   async createVapt(finding: Omit<VaptFinding, "id">): Promise<any> {
@@ -398,7 +398,7 @@ export const api = {
 
   // ==================== PERFORMANCE ====================
   async getPerformance(): Promise<{ fast: PerfEndpoint[]; slow: PerfEndpoint[] }> {
-    return handle(await fetch(`${BASE}/performance`));
+    return handle(await fetch(`${BASE}/performance`, { headers: authHeaders() }));
   },
 
   async createPerfEndpoint(endpoint: Omit<PerfEndpoint, "id">): Promise<any> {
@@ -413,7 +413,7 @@ export const api = {
 
   // ==================== REPORTS ====================
   async getReports(): Promise<{ reports: ReportsByKey }> {
-    return handle(await fetch(`${BASE}/reports`));
+    return handle(await fetch(`${BASE}/reports`, { headers: authHeaders() }));
   },
 
   async uploadReport(key: string, file: File, meta: { uploadedBy?: string; comments?: string }): Promise<any> {

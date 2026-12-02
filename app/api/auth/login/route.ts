@@ -1,26 +1,7 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { signJwt } from "@/lib/auth-check";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
-
-const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
-
-function signJwt(payload: { id: number; name: string; email: string; role: string }): string {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const now = Math.floor(Date.now() / 1000);
-  const body = Buffer.from(
-    JSON.stringify({
-      id: payload.id,
-      name: payload.name,
-      email: payload.email,
-      role: payload.role,
-      iat: now,
-      exp: now + 7 * 24 * 60 * 60, // 7 days
-    })
-  ).toString("base64url");
-  const signature = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
-  return `${header}.${body}.${signature}`;
-}
 
 export async function POST(req: Request) {
   try {

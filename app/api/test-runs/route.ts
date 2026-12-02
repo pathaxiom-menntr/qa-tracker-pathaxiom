@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 import { TestRun, TestCaseExecution } from "@/lib/types";
 
 const SEED_TEST_RUNS = [
@@ -232,8 +233,12 @@ const SEED_TEST_RUNS = [
   }
 ];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
     let runs = await queryDb<any>(
       `SELECT id, run_id, title, project_name, project_code, client_name, environment, status, 
               created_by, assigned_to, created_at, completed_at, summary,
@@ -287,6 +292,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const {
       title,

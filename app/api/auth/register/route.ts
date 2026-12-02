@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { signJwt } from "@/lib/auth-check";
+import bcrypt from "bcryptjs";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
-
-// POST /api/auth/register - Only Super Admin can register via public sign up
+// POST /api/auth/register - Only Super Admin can register via public sign up (if none exists yet)
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -27,9 +27,16 @@ export async function POST(req: Request) {
       );
     }
 
+    if (String(password).length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters" },
+        { status: 400 }
+      );
+    }
+
     // Enforce single Super Admin: Check if a Super Admin is already registered
     const existingSuperAdmin = await queryDb<{ id: number }>(
-      "SELECT id FROM users WHERE role = 'Super Admin' LIMIT 1"
+      "SELECT id FROM users WHERE role = 'Super Admin' AND COALESCE(is_deleted, false) = false LIMIT 1"
     );
     if (existingSuperAdmin.length > 0) {
       return NextResponse.json(
@@ -41,22 +48,25 @@ export async function POST(req: Request) {
       );
     }
 
-    // Forward to backend to create user and issue JWT token with role locked to Super Admin
-    const backendRes = await fetch(`${BACKEND_URL}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        role: "Super Admin",
-      }),
+    const cleanName = String(name).trim().replace(/'/g, "''");
+    const cleanEmail = String(email).trim().toLowerCase().replace(/'/g, "''");
+    const passwordHash = await bcrypt.hash(String(password), 10);
+
+    const inserted = await queryDb<any>(
+      `INSERT INTO users (name, email, password_hash, role, status, permissions)
+       VALUES ('${cleanName}', '${cleanEmail}', '${passwordHash}', 'Super Admin', 'active', '["*"]'::jsonb)
+       RETURNING id, name, email, role, status, client_name, assigned_projects, permissions, created_at as "createdAt"`
+    );
+
+    const user = inserted[0];
+    const token = signJwt({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
     });
 
-    const data = await backendRes.json();
-    return NextResponse.json(data, { status: backendRes.status });
+    return NextResponse.json({ ok: true, token, user }, { status: 201 });
   } catch (error: any) {
     console.error("POST /api/auth/register error:", error);
     return NextResponse.json(

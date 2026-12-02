@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 // POST /api/defects/bulk - Bulk upload defects into PostgreSQL
 export async function POST(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const { defects } = body;
 

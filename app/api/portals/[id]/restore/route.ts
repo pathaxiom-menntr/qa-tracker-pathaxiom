@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { id } = await params;
     const portalId = parseInt(id, 10);
     if (isNaN(portalId)) {

@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 // POST /api/test-runs/[id]/restore - Restore a soft-deleted test run from the Recycle Bin
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { id } = await params;
     const runId = parseInt(id, 10);
     if (isNaN(runId)) {

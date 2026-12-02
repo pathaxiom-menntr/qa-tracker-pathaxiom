@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 import { PlatformCompat } from "@/lib/types";
 
 const FALLBACK_COMPAT: PlatformCompat[] = [
@@ -9,8 +10,12 @@ const FALLBACK_COMPAT: PlatformCompat[] = [
   { id: 4, platform: "Student — Mobile Web", total: 17, working: 13 },
 ];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
     await execDb(`
       CREATE TABLE IF NOT EXISTS platform_compat (
         id SERIAL PRIMARY KEY,
@@ -50,6 +55,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const { platform, total = 0, working = 0 } = body || {};
 

@@ -19,80 +19,6 @@ import {
 } from "./types";
 import { api } from "./api";
 
-// Fallback seed data if backend is offline
-const SEED_USERS: User[] = [
-  { id: 46, name: "Alex Vance", email: "superadmin@menntr.com", role: "Super Admin", status: "active", createdAt: "2026-09-30T17:52:00Z" },
-];
-
-const SEED_PROJECTS: Project[] = [
-  {
-    id: 1,
-    code: "PRJ-001",
-    name: "Assessment Platform",
-    client_name: "PathAxiom",
-    description: "Next-gen developer assessment engine with live code evaluation and proctoring",
-    modules: ["Admin Portal", "Assessment Flow", "Coding Worker", "User Management", "Analytics"],
-    features: {
-      "Admin Portal": ["User CRUD", "Roles and Permissions", "Test Config"],
-      "Assessment Flow": ["Test Launch", "Timer Service", "Submission Flow"],
-      "Coding Worker": ["Docker Sandbox", "Execution Engine", "Output Diff"],
-      "User Management": ["Account Provisioning", "Status Toggle", "Password Reset"],
-      Analytics: ["Score Aggregation", "Cohort Reports"],
-    },
-    assigned_user_ids: [],
-  },
-  {
-    id: 2,
-    code: "PRJ-002",
-    name: "Payment Gateway & Checkout",
-    client_name: "FinTech Global",
-    description: "Multi-currency payment processing and reconciliation portal",
-    modules: ["Checkout UI", "Webhook Processing", "Refund Engine", "Merchant Dashboard"],
-    features: {
-      "Checkout UI": ["Card Input", "UPI QR Flow", "3D Secure Redirect"],
-      "Webhook Processing": ["Stripe Listener", "PayPal Callback", "Retry Worker"],
-      "Refund Engine": ["Partial Refunds", "Ledger Audit", "Reversal API"],
-      "Merchant Dashboard": ["Settlement Reports", "API Keys Management"],
-    },
-    assigned_user_ids: [],
-  },
-  {
-    id: 3,
-    code: "PRJ-003",
-    name: "HealthPlus EHR Mobile",
-    client_name: "HealthPlus Systems",
-    description: "HIPAA-compliant Electronic Health Record and patient telemedicine platform",
-    modules: ["Patient Records", "Telehealth Video", "Prescription Service", "Billing"],
-    features: {
-      "Patient Records": ["Vitals Sync", "Lab Results", "History Timeline"],
-      "Telehealth Video": ["WebRTC Call", "Screen Sharing", "Waiting Room"],
-      "Prescription Service": ["e-Rx Generation", "Pharmacy Dispatch"],
-      Billing: ["Insurance Claim", "Copay Processing"],
-    },
-    assigned_user_ids: [],
-  },
-];
-
-const SEED_BROWSERS: BrowserCompat[] = [
-  { id: 1, browser: "Google Chrome", engine: "Blink", version: "149.0.7827.156", status: "Pass", remark: null },
-  { id: 2, browser: "Microsoft Edge", engine: "Blink", version: "149.0.4022.9", status: "Pass", remark: null },
-  { id: 3, browser: "Mozilla Firefox", engine: "Gecko", version: "152.0.3", status: "Pass", remark: null },
-  { id: 4, browser: "Apple Safari", engine: "WebKit", version: "5.1.7", status: "Pass", remark: null },
-  { id: 5, browser: "Opera", engine: "Blink", version: "132.0.5905.73", status: "Pass", remark: null },
-  { id: 6, browser: "Brave", engine: "Blink", version: "v1.91.180", status: "Pass", remark: null },
-  { id: 7, browser: "Samsung Internet", engine: "Blink", version: "30.0.2.35", status: "Pass", remark: null },
-  { id: 8, browser: "DuckDuckGo Browser", engine: "WebKit/Blink", version: "0.163.2", status: "Pass", remark: null },
-  { id: 9, browser: "Arc Browser", engine: "Blink/WebKit", version: "1.101.0", status: "Pass", remark: null },
-  { id: 10, browser: "Tor Browser", engine: "Gecko", version: "15.0.16", status: "Fail", remark: "Page couldn't load — reload required" },
-];
-
-const SEED_PLATFORMS: PlatformCompat[] = [
-  { id: 1, platform: "Admin — Desktop Web", total: 33, working: 33 },
-  { id: 2, platform: "Admin — Mobile Web", total: 33, working: 33 },
-  { id: 3, platform: "Student — Desktop Web", total: 17, working: 17 },
-  { id: 4, platform: "Student — Mobile Web", total: 17, working: 13 },
-];
-
 interface QAStoreType {
   // Auth
   currentUser: User | null;
@@ -196,57 +122,40 @@ interface QAStoreType {
 const QAStoreContext = createContext<QAStoreType | null>(null);
 
 export function QAStoreProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(SEED_USERS[0]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Live Database states
-  const [users, setUsers] = useState<User[]>(SEED_USERS);
-  const [projects, setProjects] = useState<Project[]>(SEED_PROJECTS);
+  // Live Database states (populated only after authenticated session)
+  const [users, setUsers] = useState<User[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [portals, setPortals] = useState<Portal[]>([]);
   const [defects, setDefects] = useState<Defect[]>([]);
-  const [browsers, setBrowsers] = useState<BrowserCompat[]>(SEED_BROWSERS);
-  const [compat, setCompat] = useState<PlatformCompat[]>(SEED_PLATFORMS);
+  const [browsers, setBrowsers] = useState<BrowserCompat[]>([]);
+  const [compat, setCompat] = useState<PlatformCompat[]>([]);
   const [vapt, setVapt] = useState<VaptFinding[]>([]);
   const [perfFast, setPerfFast] = useState<PerfEndpoint[]>([]);
   const [perfSlow, setPerfSlow] = useState<PerfEndpoint[]>([]);
   const [reports, setReports] = useState<ReportsByKey>({});
   const [testRuns, setTestRuns] = useState<TestRun[]>([]);
 
-  // Helper to ensure a valid backend token is present
-  const ensureValidToken = async (force = false): Promise<string | null> => {
-    let token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
-    if (token && !force) {
-      try {
-        const res = await api.me();
-        if (res?.user) {
-          setCurrentUser(res.user);
-          return token;
-        }
-      } catch {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("qa_tracker_token");
-        }
-        token = null;
-      }
+  // Verify an authenticated token is present; never auto-login silently
+  const ensureValidToken = async (): Promise<string> => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+    if (!token) {
+      setCurrentUser(null);
+      throw new Error("Authentication required. Please log in.");
     }
-
-    try {
-      const auth = await api.login("superadmin@menntr.com", "password123");
-      if (auth?.token) {
-        if (typeof window !== "undefined") {
-          localStorage.setItem("qa_tracker_token", auth.token);
-        }
-        if (auth.user) setCurrentUser(auth.user);
-        return auth.token;
-      }
-    } catch (e) {
-      console.warn("Auto-token generation fallback:", e);
-    }
-    return null;
+    return token;
   };
 
   // Fetch real data from Backend & PostgreSQL
   const refreshAll = useCallback(async () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
     try {
       const [
         usersRes,
@@ -272,7 +181,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
         api.getTestRuns(),
       ]);
 
-      if (usersRes.status === "fulfilled" && Array.isArray(usersRes.value?.users) && usersRes.value.users.length > 0) {
+      if (usersRes.status === "fulfilled" && Array.isArray(usersRes.value?.users)) {
         const liveUsers = usersRes.value.users;
         setUsers(liveUsers);
         setCurrentUser((prev) => {
@@ -285,32 +194,32 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
           return fresh ? { ...prev, ...fresh } : prev;
         });
       }
-      if (projectsRes.status === "fulfilled" && Array.isArray(projectsRes.value?.projects) && projectsRes.value.projects.length > 0) {
+      if (projectsRes.status === "fulfilled" && Array.isArray(projectsRes.value?.projects)) {
         setProjects(projectsRes.value.projects);
       }
-      if (defectsRes.status === "fulfilled" && Array.isArray(defectsRes.value?.defects) && defectsRes.value.defects.length > 0) {
+      if (defectsRes.status === "fulfilled" && Array.isArray(defectsRes.value?.defects)) {
         setDefects(defectsRes.value.defects);
       }
-      if (portalsRes.status === "fulfilled" && Array.isArray(portalsRes.value?.portals) && portalsRes.value.portals.length > 0) {
+      if (portalsRes.status === "fulfilled" && Array.isArray(portalsRes.value?.portals)) {
         setPortals(portalsRes.value.portals);
       }
-      if (browsersRes.status === "fulfilled" && Array.isArray(browsersRes.value?.browsers) && browsersRes.value.browsers.length > 0) {
+      if (browsersRes.status === "fulfilled" && Array.isArray(browsersRes.value?.browsers)) {
         setBrowsers(browsersRes.value.browsers);
       }
-      if (compatRes.status === "fulfilled" && Array.isArray(compatRes.value?.compat) && compatRes.value.compat.length > 0) {
+      if (compatRes.status === "fulfilled" && Array.isArray(compatRes.value?.compat)) {
         setCompat(compatRes.value.compat);
       }
-      if (vaptRes.status === "fulfilled" && Array.isArray(vaptRes.value?.vapt) && vaptRes.value.vapt.length > 0) {
+      if (vaptRes.status === "fulfilled" && Array.isArray(vaptRes.value?.vapt)) {
         setVapt(vaptRes.value.vapt);
       }
       if (perfRes.status === "fulfilled" && perfRes.value) {
-        if (Array.isArray(perfRes.value.fast) && perfRes.value.fast.length > 0) setPerfFast(perfRes.value.fast);
-        if (Array.isArray(perfRes.value.slow) && perfRes.value.slow.length > 0) setPerfSlow(perfRes.value.slow);
+        if (Array.isArray(perfRes.value.fast)) setPerfFast(perfRes.value.fast);
+        if (Array.isArray(perfRes.value.slow)) setPerfSlow(perfRes.value.slow);
       }
-      if (reportsRes.status === "fulfilled" && reportsRes.value?.reports && Object.keys(reportsRes.value.reports).length > 0) {
+      if (reportsRes.status === "fulfilled" && reportsRes.value?.reports) {
         setReports(reportsRes.value.reports);
       }
-      if (testRunsRes.status === "fulfilled" && Array.isArray(testRunsRes.value?.testRuns) && testRunsRes.value.testRuns.length > 0) {
+      if (testRunsRes.status === "fulfilled" && Array.isArray(testRunsRes.value?.testRuns)) {
         setTestRuns(testRunsRes.value.testRuns);
       }
     } catch (e) {
@@ -320,16 +229,49 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Initialize session and token
+  // Verify existing session token on mount; do NOT auto-login without user credentials
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      await ensureValidToken();
-      await refreshAll();
+      const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+      if (!token) {
+        if (!cancelled) {
+          setCurrentUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const res = await api.me();
+        if (!cancelled && res?.user) {
+          setCurrentUser(res.user);
+          await refreshAll();
+        } else if (!cancelled) {
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("qa_tracker_token");
+          }
+          setCurrentUser(null);
+          setLoading(false);
+        }
+      } catch {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("qa_tracker_token");
+        }
+        if (!cancelled) {
+          setCurrentUser(null);
+          setLoading(false);
+        }
+      }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [refreshAll]);
 
   // Auth methods
-  const login = async (email: string, password = "password123"): Promise<boolean> => {
+  const login = async (email: string, password = ""): Promise<boolean> => {
     try {
       const res = await api.login(email, password);
       if (res.token && res.user) {
@@ -344,7 +286,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const register = async (name: string, email: string, role: Role = "Super Admin", password = "password123"): Promise<boolean> => {
+  const register = async (name: string, email: string, role: Role = "Super Admin", password = ""): Promise<boolean> => {
     try {
       const res = await api.register(name, email, password, role);
       if (res.token && res.user) {
@@ -364,6 +306,17 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("qa_tracker_token");
     }
     setCurrentUser(null);
+    setUsers([]);
+    setProjects([]);
+    setPortals([]);
+    setDefects([]);
+    setBrowsers([]);
+    setCompat([]);
+    setVapt([]);
+    setPerfFast([]);
+    setPerfSlow([]);
+    setReports({});
+    setTestRuns([]);
   };
 
   // User Management

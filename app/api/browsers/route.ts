@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 // GET /api/browsers - Load all cross-browser test records
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
     const browsers = await queryDb(
       `SELECT id, browser, engine, version, status, remark
        FROM cross_browsers
@@ -19,6 +24,10 @@ export async function GET() {
 // POST /api/browsers - Add a new browser compatibility record
 export async function POST(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const { browser, engine, version, status = "Pass", remark = "" } = body;
 

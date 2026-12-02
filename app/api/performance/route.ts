@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 import { PerfEndpoint } from "@/lib/types";
 
 const FALLBACK_FAST: PerfEndpoint[] = [
@@ -17,8 +18,12 @@ const FALLBACK_SLOW: PerfEndpoint[] = [
   { ep: "/answers/coding/save", avg: 701, p95: 652, p99: 10090, err: 0, max: 16040, category: "slow" },
 ];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized. Please log in." }, { status: 401 });
+    }
     await execDb(`
       CREATE TABLE IF NOT EXISTS perf_endpoints (
         id SERIAL PRIMARY KEY,
@@ -83,6 +88,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const { ep, avg = 0, p95 = 0, p99 = 0, err = 0, max = 0, category = "fast" } = body || {};
 

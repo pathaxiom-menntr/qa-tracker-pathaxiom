@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { queryDb, execDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ key: string }> }
 ) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { key } = await params;
     const decodedKey = decodeURIComponent(key);
 

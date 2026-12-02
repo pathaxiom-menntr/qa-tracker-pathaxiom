@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 // PUT /api/test-runs/[id]
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { id } = await params;
     const runId = parseInt(id, 10);
     if (isNaN(runId)) {
@@ -48,6 +53,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 // DELETE /api/test-runs/[id] - Soft delete to Recycle Bin (or permanently purge if ?purge=true)
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { id } = await params;
     const runId = parseInt(id, 10);
     if (isNaN(runId)) {

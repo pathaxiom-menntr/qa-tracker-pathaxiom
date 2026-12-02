@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { execDb, queryDb } from "@/lib/db";
+import { getCaller } from "@/lib/auth-check";
 
 // POST /api/defects/[id]/restore - Restore a soft-deleted defect from the Recycle Bin
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const caller = await getCaller(req);
+    if (!caller) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const { id } = await params;
     const cleanId = decodeURIComponent(id).trim();
 

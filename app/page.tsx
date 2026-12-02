@@ -63,7 +63,7 @@ const NAV = [
 ];
 
 export default function Home() {
-  const { currentUser, logout } = useQAStore();
+  const { currentUser, loading, logout } = useQAStore();
   const [view, setView] = useState("overview");
 
   // Filter accessible modules based on active user's permissions
@@ -90,6 +90,31 @@ export default function Home() {
       setView(visibleNav[0]?.key || "overview");
     }
   }, [visibleNav, view, currentUser]);
+
+  if (loading && !currentUser) {
+    return (
+      <div
+        className="w-full min-h-screen flex flex-col items-center justify-center gap-3"
+        style={{
+          background: COLORS.bg,
+          fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif",
+        }}
+      >
+        <div
+          className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm animate-pulse"
+          style={{
+            background: `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.teal})`,
+            color: "#fff",
+          }}
+        >
+          Q
+        </div>
+        <div className="text-xs font-medium" style={{ color: COLORS.sub }}>
+          Verifying session…
+        </div>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return <AuthScreen />;
@@ -249,7 +274,7 @@ export default function Home() {
 }
 
 function AuthScreen() {
-  const { login, users } = useQAStore();
+  const { login } = useQAStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -330,6 +355,7 @@ function AuthScreen() {
             <input
               required
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email address"
@@ -351,6 +377,7 @@ function AuthScreen() {
             <input
               required
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
@@ -366,6 +393,7 @@ function AuthScreen() {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-slate-200 cursor-pointer"
               style={{ color: COLORS.sub }}
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
             </button>
@@ -396,49 +424,6 @@ function AuthScreen() {
             {busy ? "Logging in…" : "Log in"}
           </button>
         </form>
-
-        {/* Quick Demo Login Switchers */}
-        {users.length > 0 && (
-          <div className="mt-5 pt-4 border-t" style={{ borderColor: COLORS.border }}>
-            <div className="text-[10px] uppercase font-semibold tracking-wider mb-2 text-center" style={{ color: COLORS.sub }}>
-              Quick Demo Accounts
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              {users.slice(0, 4).map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setEmail(u.email);
-                    setPassword("password123");
-                    setError("");
-                    setBusy(true);
-                    try {
-                      await login(u.email, "password123");
-                    } catch (err: any) {
-                      setError(err.message || "Failed to log in as " + u.name);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="py-1.5 px-2 rounded-lg text-left truncate border hover:bg-slate-100 transition-colors"
-                  style={{
-                    background: COLORS.panel2,
-                    borderColor: COLORS.border,
-                    color: COLORS.ink,
-                  }}
-                  title={`Click to log in as ${u.name} (${u.role})`}
-                >
-                  <div className="font-semibold truncate">{u.name}</div>
-                  <div className="text-[9px]" style={{ color: COLORS.sub }}>
-                    {u.role}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
