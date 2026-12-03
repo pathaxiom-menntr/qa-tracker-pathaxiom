@@ -17,7 +17,7 @@ import {
   TestCaseExecution,
   TestCaseStatus,
 } from "./types";
-import { api } from "./api";
+import { api, getAuthToken, setAuthToken, clearAuthToken } from "./api";
 
 interface QAStoreType {
   // Auth
@@ -140,7 +140,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
 
   // Verify an authenticated token is present; never auto-login silently
   const ensureValidToken = async (): Promise<string> => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+    const token = getAuthToken();
     if (!token) {
       setCurrentUser(null);
       throw new Error("Authentication required. Please log in.");
@@ -150,7 +150,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
 
   // Fetch real data from Backend & PostgreSQL
   const refreshAll = useCallback(async () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+    const token = getAuthToken();
     if (!token) {
       setLoading(false);
       return;
@@ -229,11 +229,14 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Verify existing session token on mount; do NOT auto-login without user credentials
+  // Verify existing sessionStorage token on mount; closing/reopening browser always requires fresh login
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = typeof window !== "undefined" ? localStorage.getItem("qa_tracker_token") : null;
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("qa_tracker_token");
+      }
+      const token = getAuthToken();
       if (!token) {
         if (!cancelled) {
           setCurrentUser(null);
@@ -248,16 +251,12 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
           setCurrentUser(res.user);
           await refreshAll();
         } else if (!cancelled) {
-          if (typeof window !== "undefined") {
-            localStorage.removeItem("qa_tracker_token");
-          }
+          clearAuthToken();
           setCurrentUser(null);
           setLoading(false);
         }
       } catch {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("qa_tracker_token");
-        }
+        clearAuthToken();
         if (!cancelled) {
           setCurrentUser(null);
           setLoading(false);
@@ -275,7 +274,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.login(email, password);
       if (res.token && res.user) {
-        localStorage.setItem("qa_tracker_token", res.token);
+        setAuthToken(res.token);
         setCurrentUser(res.user);
         await refreshAll();
         return true;
@@ -290,7 +289,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.register(name, email, password, role);
       if (res.token && res.user) {
-        localStorage.setItem("qa_tracker_token", res.token);
+        setAuthToken(res.token);
         setCurrentUser(res.user);
         await refreshAll();
         return true;
@@ -302,9 +301,7 @@ export function QAStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("qa_tracker_token");
-    }
+    clearAuthToken();
     setCurrentUser(null);
     setUsers([]);
     setProjects([]);
